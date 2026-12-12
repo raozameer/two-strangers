@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TwoStrangers — Anonymous Chat</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --border: #26262c;
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+      --accent: #ffffff;
+      --accent-text: #0d0d0f;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .credit {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .online-badge {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+    }
+
+    #landing {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    #landing h1 {
+      font-size: 2.2rem;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+
+    #landing p {
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 14px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    .landing-footer {
+      margin-top: 24px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    #chat-container {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+
+    .msg.you {
+      align-self: flex-end;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.stranger {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .system-msg {
+      align-self: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 8px 0;
+      text-align: center;
+    }
+
+    .country-pill {
+      display: inline-block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    #typing-indicator {
+      padding: 0 20px 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      height: 22px;
+    }
+
+    .controls {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: var(--bg);
+    }
+
+    #skip-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 90px;
+    }
+
+    #skip-btn.confirm {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    #msg-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    #msg-input:disabled { opacity: 0.5; }
+
+    #send-btn {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 0 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #send-btn:disabled { opacity: 0.4; cursor: default; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-group">
+      <div class="brand">TwoStrangers</div>
+      <span class="credit">created by @ranghad_</span>
+    </div>
+    <div class="online-badge">
+      <span class="dot"></span>
+      <span id="online-count">0 online</span>
+    </div>
+  </header>
+
+  <main id="landing">
+    <h1>Talk to a stranger.</h1>
+    <p>One-on-one anonymous text chat. No usernames, no profiles, and messages are never stored.</p>
+    <button class="btn-primary" id="start-btn">Start Chatting</button>
+    <div class="landing-footer">created by @ranghad_</div>
+  </main>
+
+  <section id="chat-container">
+    <div id="messages"></div>
+    <div id="typing-indicator"></div>
+    <form class="controls" id="chat-form">
+      <button type="button" id="skip-btn">Stop</button>
+      <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" disabled />
+      <button type="submit" id="send-btn" disabled>Send</button>
+    </form>
+  </section>
+
+  <script>
+    const landing = document.getElementById('landing');
+    const chatContainer = document.getElementById('chat-container');
+    const messagesEl = document.getElementById('messages');
+    const typingEl = document.getElementById('typing-indicator');
+    const startBtn = document.getElementById('start-btn');
+    const skipBtn = document.getElementById('skip-btn');
+    const chatForm = document.getElementById('chat-form');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    const onlineCountEl = document.getElementById('online-count');
+
+    let state = 'idle';
+    let confirmStop = false;
+    let typingTimeout;
+    let ws = null;
+
+    const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+
+    function countryCodeToFlag(code) {
+      if (!code || code.length !== 2 || code === 'XX' || code === 'T1') return '🌍';
+      const upper = code.toUpperCase();
+      return String.fromCodePoint(
+        ...[...upper].map((c) => 127397 + c.charCodeAt(0))
+      );
+    }
+
+    function addSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'system-msg';
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function addMatchedBanner(countryCode, countryName) {
+      const div = document.createElement('div');
+      div.className = 'system-msg';
+
+      const flag = countryCodeToFlag(countryCode);
+      const label = countryName && countryName !== 'Unknown' ? countryName : 'an unknown location';
+
+      div.appendChild(document.createTextNode('Connected with a stranger from '));
+      const badge = document.createElement('span');
+      badge.className = 'country-pill';
+      badge.textContent = `${flag} ${label}`;
+      div.appendChild(badge);
+
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function addChatMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function resetSkipButton() {
+      confirmStop = false;
+      skipBtn.classList.remove('confirm');
+      skipBtn.textContent = 'New';
+    }
+
+    function ensureSocket() {
+      return new Promise((resolve, reject) => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          resolve(ws);
+          return;
+        }
+
+        const socket = new WebSocket(`${wsProtocol}//${location.host}/ws`);
+        ws = socket;
+
+        socket.addEventListener('open', () => resolve(socket), { once: true });
+        socket.addEventListener('error', () => reject(new Error('Connection failed')), { once: true });
+
+        socket.addEventListener('message', (event) => {
+          let msg;
+          try { msg = JSON.parse(event.data); } catch { return; }
+
+          if (msg.type === 'online_count') {
+            onlineCountEl.textContent = `${msg.count} online`;
+          } else if (msg.type === 'matched') {
+            state = 'connected';
+            messagesEl.innerHTML = '';
+            msgInput.disabled = false;
+            sendBtn.disabled = false;
+            msgInput.focus();
+            skipBtn.textContent = 'Stop';
+            addMatchedBanner(msg.partnerCountryCode, msg.partnerCountryName);
+          } else if (msg.type === 'receive_message') {
+            typingEl.textContent = '';
+            addChatMessage(msg.text, 'stranger');
+          } else if (msg.type === 'stranger_typing') {
+            typingEl.textContent = msg.isTyping ? 'Stranger is typing...' : '';
+          } else if (msg.type === 'stranger_disconnected') {
+            state = 'disconnected';
+            msgInput.disabled = true;
+            sendBtn.disabled = true;
+            typingEl.textContent = '';
+            resetSkipButton();
+            addSystemMessage('Stranger has disconnected.');
+          }
+        });
+
+        socket.addEventListener('close', () => {
+          if (ws === socket) ws = null;
+          if (state === 'connected' || state === 'searching') {
+            state = 'disconnected';
+            msgInput.disabled = true;
+            sendBtn.disabled = true;
+            typingEl.textContent = '';
+            resetSkipButton();
+            addSystemMessage('Connection lost.');
+          }
+        });
+      });
+    }
+
+    async function startSearch() {
+      messagesEl.innerHTML = '';
+      typingEl.textContent = '';
+      confirmStop = false;
+      skipBtn.classList.remove('confirm');
+      skipBtn.textContent = 'Stop';
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      state = 'searching';
+      addSystemMessage('Looking for a stranger...');
+
+      try {
+        const socket = await ensureSocket();
+        socket.send(JSON.stringify({ type: 'find_stranger' }));
+      } catch {
+        state = 'disconnected';
+        resetSkipButton();
+        addSystemMessage('Could not connect to server.');
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      landing.style.display = 'none';
+      chatContainer.style.display = 'flex';
+      startSearch();
+    });
+
+    skipBtn.addEventListener('click', () => {
+      if (state === 'disconnected' || state === 'idle') {
+        startSearch();
+        return;
+      }
+
+      if (state === 'searching') {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'leave_chat' }));
+        }
+        state = 'disconnected';
+        resetSkipButton();
+        addSystemMessage('Search stopped.');
+        return;
+      }
+
+      if (!confirmStop) {
+        confirmStop = true;
+        skipBtn.classList.add('confirm');
+        skipBtn.textContent = 'Sure?';
+      } else {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'leave_chat' }));
+        }
+        state = 'disconnected';
+        resetSkipButton();
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+        typingEl.textContent = '';
+        addSystemMessage('You disconnected.');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && chatContainer.style.display === 'flex') {
+        skipBtn.click();
+      }
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text || state !== 'connected' || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+      addChatMessage(text, 'you');
+      ws.send(JSON.stringify({ type: 'send_message', text }));
+      ws.send(JSON.stringify({ type: 'typing', isTyping: false }));
+      msgInput.value = '';
+    });
+
+    msgInput.addEventListener('input', () => {
+      if (state !== 'connected' || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: 'typing', isTyping: true }));
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'typing', isTyping: false }));
+        }
+      }, 1000);
+    });
+
+    ensureSocket().catch(() => {});
+  </script>
+</body>
+</html>
